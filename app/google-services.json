@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "500017966696",
+    "project_id": "schooleshaghi",
+    "storage_bucket": "schooleshaghi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:500017966696:android:810fe4fc21304b2c6795dd",
+        "android_client_info": {
+          "package_name": "ir.school.eshaghi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAq81PPimDbyel1fSl4kP3hcgeWqeziAiY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
