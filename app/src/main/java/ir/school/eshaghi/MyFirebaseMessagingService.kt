@@ -19,7 +19,14 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     companion object {
         private const val CHANNEL_ID = "school_notifications"
     }
+override fun onNewToken(token: String) {
+    super.onNewToken(token)
 
+    getSharedPreferences("school_firebase", MODE_PRIVATE)
+        .edit()
+        .putString("fcm_token", token)
+        .apply()
+}
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         createNotificationChannel()
 
