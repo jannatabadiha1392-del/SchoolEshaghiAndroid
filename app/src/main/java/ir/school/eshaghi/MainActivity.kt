@@ -248,13 +248,7 @@ private fun installFcmBridge(target: WebView) {
         console.log("FCM token injected");
     """.trimIndent()
 
-    target.evaluateJavascript(script) { result ->
-        Toast.makeText(
-            this,
-            "شناسه Firebase به صفحه ارسال شد.",
-            Toast.LENGTH_LONG
-        ).show()
-    }
+    target.evaluateJavascript(script, null)
 }
 
     @SuppressLint("SetJavaScriptEnabled")
