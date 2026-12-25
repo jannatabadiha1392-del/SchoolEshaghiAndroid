@@ -1,4 +1,3 @@
-```kotlin
 package ir.school.eshaghi
 
 import android.Manifest
@@ -27,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -41,7 +41,6 @@ class MainActivity : AppCompatActivity() {
 
             val callback = fileCallback
             fileCallback = null
-
             if (callback == null) return@registerForActivityResult
 
             val data = result.data
@@ -53,7 +52,6 @@ class MainActivity : AppCompatActivity() {
                     clip != null -> Array(clip.itemCount) { i ->
                         clip.getItemAt(i).uri
                     }
-
                     data.data != null -> arrayOf(data.data!!)
                     else -> emptyArray()
                 }
@@ -105,6 +103,12 @@ class MainActivity : AppCompatActivity() {
                     .edit()
                     .putString("fcm_token", token)
                     .apply()
+
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        injectFcmToken(webView)
+                    }
+                }
             }
             .addOnFailureListener {
                 Toast.makeText(
@@ -139,6 +143,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // قرار دادن شناسه Firebase در صفحه اصلی سامانه
+    private fun injectFcmToken(target: WebView) {
+        val host = Uri.parse(target.url.orEmpty()).host.orEmpty()
+
+        if (
+            host != "script.google.com" &&
+            host != "script.googleusercontent.com"
+        ) {
+            return
+        }
+
+        val token = getSharedPreferences("school_firebase", MODE_PRIVATE)
+            .getString("fcm_token", "")
+            .orEmpty()
+
+        if (token.isBlank()) return
+
+        val script =
+            "window.__SCHOOL_FCM_TOKEN = ${JSONObject.quote(token)};"
+
+        target.evaluateJavascript(script, null)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView(view: WebView, isMain: Boolean) {
 
@@ -159,7 +186,6 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
             userAgentString = userAgentString.replace("; wv", "")
-
             useWideViewPort = true
             loadWithOverviewMode = true
             builtInZoomControls = true
@@ -168,6 +194,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         view.webViewClient = object : WebViewClient() {
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+
+                if (view === webView) {
+                    injectFcmToken(view)
+                }
+            }
 
             override fun shouldOverrideUrlLoading(
                 v: WebView,
@@ -229,14 +263,12 @@ class MainActivity : AppCompatActivity() {
             override fun onPermissionRequest(request: PermissionRequest) {
 
                 runOnUiThread {
-
                     val wantsVideo = request.resources.contains(
                         PermissionRequest.RESOURCE_VIDEO_CAPTURE
                     )
 
                     if (!wantsVideo) {
                         request.deny()
-
                     } else if (
                         ContextCompat.checkSelfPermission(
                             this@MainActivity,
@@ -244,7 +276,6 @@ class MainActivity : AppCompatActivity() {
                         ) == PackageManager.PERMISSION_GRANTED
                     ) {
                         request.grant(request.resources)
-
                     } else {
                         pendingWebPermission = request
                         cameraPermission.launch(Manifest.permission.CAMERA)
@@ -284,7 +315,6 @@ class MainActivity : AppCompatActivity() {
 
         view.setDownloadListener(
             DownloadListener { url, userAgent, _, mimeType, _ ->
-
                 try {
                     val request = DownloadManager.Request(Uri.parse(url))
                         .setMimeType(mimeType)
@@ -349,10 +379,8 @@ class MainActivity : AppCompatActivity() {
             } else {
                 closePopup()
             }
-
         } else if (::webView.isInitialized && webView.canGoBack()) {
             webView.goBack()
-
         } else {
             super.onBackPressed()
         }
@@ -374,4 +402,3 @@ class MainActivity : AppCompatActivity() {
             "https://script.google.com/macros/s/AKfycbzaO-TE1-6sZ4DW-Ie-JGaZ3n22rtN5TBCBM0G0LfRaBzsANaCbLuyVNzYF-3GwBC3K/exec"
     }
 }
-```
