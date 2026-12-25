@@ -160,8 +160,12 @@ class MainActivity : AppCompatActivity() {
 
         if (token.isBlank()) return
 
-        val script =
-            "window.__SCHOOL_FCM_TOKEN = ${JSONObject.quote(token)};"
+        val script = """
+    window.__SCHOOL_FCM_TOKEN = ${JSONObject.quote(token)};
+    if (typeof window.registerParentDeviceToken_ === "function") {
+        window.registerParentDeviceToken_();
+    }
+""".trimIndent()
 
         target.evaluateJavascript(script, null)
     }
