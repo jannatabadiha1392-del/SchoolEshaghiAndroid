@@ -26,6 +26,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : AppCompatActivity() {
 
@@ -97,6 +98,23 @@ class MainActivity : AppCompatActivity() {
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
 
+        // دریافت شناسه اختصاصی Firebase گوشی
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+                getSharedPreferences("school_firebase", MODE_PRIVATE)
+                    .edit()
+                    .putString("fcm_token", token)
+                    .apply()
+            }
+            .addOnFailureListener {
+                Toast.makeText(
+                    this,
+                    "دریافت شناسه اعلان ناموفق بود",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+        // درخواست اجازه نمایش اعلان در اندروید ۱۳ به بالا
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
