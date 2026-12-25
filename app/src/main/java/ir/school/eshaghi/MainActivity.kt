@@ -1,3 +1,4 @@
+```kotlin
 package ir.school.eshaghi
 
 import android.Manifest
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.os.Environment
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
@@ -74,6 +76,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                Toast.makeText(
+                    this,
+                    "برای دریافت اعلان‌ها باید اجازه نمایش اعلان را بدهید.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,6 +96,16 @@ class MainActivity : AppCompatActivity() {
 
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
+
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -333,3 +356,4 @@ class MainActivity : AppCompatActivity() {
             "https://script.google.com/macros/s/AKfycbzaO-TE1-6sZ4DW-Ie-JGaZ3n22rtN5TBCBM0G0LfRaBzsANaCbLuyVNzYF-3GwBC3K/exec"
     }
 }
+```
