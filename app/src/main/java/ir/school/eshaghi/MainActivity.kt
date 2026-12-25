@@ -26,6 +26,10 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 
@@ -136,6 +140,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         configureWebView(webView, isMain = true)
+        installFcmBridge(webView)
 
         if (savedInstanceState == null) {
             webView.loadUrl(SCHOOL_WEB_APP_URL)
@@ -143,7 +148,72 @@ class MainActivity : AppCompatActivity() {
             webView.restoreState(savedInstanceState)
         }
     }
+private fun installFcmBridge(target: WebView) {
 
+    if (!WebViewFeature.isFeatureSupported(
+            WebViewFeature.WEB_MESSAGE_LISTENER
+        )
+    ) {
+        Toast.makeText(
+            this,
+            "قابلیت ارتباط با صفحه وب در WebView پشتیبانی نمی‌شود.",
+            Toast.LENGTH_LONG
+        ).show()
+        return
+    }
+
+    WebViewCompat.addWebMessageListener(
+        target,
+        "SchoolAndroid",
+        setOf(
+            "https://script.google.com",
+            "https://script.googleusercontent.com",
+            "https://*.googleusercontent.com"
+        ),
+        object : WebViewCompat.WebMessageListener {
+
+            override fun onPostMessage(
+                view: WebView,
+                message: WebMessageCompat,
+                sourceOrigin: Uri,
+                isMainFrame: Boolean,
+                replyProxy: JavaScriptReplyProxy
+            ) {
+
+                val host = sourceOrigin.host.orEmpty()
+
+                val allowed =
+                    sourceOrigin.scheme == "https" &&
+                    (
+                        host == "script.google.com" ||
+                        host == "script.googleusercontent.com" ||
+                        host.endsWith(".googleusercontent.com")
+                    )
+
+                if (!allowed) return
+
+                if (message.data != "GET_FCM_TOKEN") return
+
+                val token = getSharedPreferences(
+                    "school_firebase",
+                    MODE_PRIVATE
+                ).getString("fcm_token", "").orEmpty()
+
+                val response = if (token.isBlank()) {
+                    JSONObject()
+                        .put("type", "FCM_TOKEN")
+                        .put("error", "TOKEN_NOT_READY")
+                } else {
+                    JSONObject()
+                        .put("type", "FCM_TOKEN")
+                        .put("token", token)
+                }
+
+                replyProxy.postMessage(response.toString())
+            }
+        }
+    )
+}
     // قرار دادن شناسه Firebase در صفحه اصلی سامانه
     private fun injectFcmToken(target: WebView) {
     val host = Uri.parse(target.url.orEmpty()).host.orEmpty()
