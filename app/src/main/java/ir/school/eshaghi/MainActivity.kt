@@ -146,30 +146,46 @@ class MainActivity : AppCompatActivity() {
 
     // قرار دادن شناسه Firebase در صفحه اصلی سامانه
     private fun injectFcmToken(target: WebView) {
-        val host = Uri.parse(target.url.orEmpty()).host.orEmpty()
+    val host = Uri.parse(target.url.orEmpty()).host.orEmpty()
 
-        if (
-            host != "script.google.com" &&
-            host != "script.googleusercontent.com"
-        ) {
-            return
-        }
-
-        val token = getSharedPreferences("school_firebase", MODE_PRIVATE)
-            .getString("fcm_token", "")
-            .orEmpty()
-
-        if (token.isBlank()) return
-
-        val script = """
-            window.__SCHOOL_FCM_TOKEN = ${JSONObject.quote(token)};
-            if (typeof window.registerParentDeviceToken_ === "function") {
-                window.registerParentDeviceToken_();
-            }
-        """.trimIndent()
-
-        target.evaluateJavascript(script, null)
+    if (
+        host != "script.google.com" &&
+        host != "script.googleusercontent.com"
+    ) {
+        Toast.makeText(
+            this,
+            "دامنه صفحه مجاز نیست: $host",
+            Toast.LENGTH_LONG
+        ).show()
+        return
     }
+
+    val token = getSharedPreferences("school_firebase", MODE_PRIVATE)
+        .getString("fcm_token", "")
+        .orEmpty()
+
+    if (token.isBlank()) {
+        Toast.makeText(
+            this,
+            "شناسه Firebase در گوشی ذخیره نشده است.",
+            Toast.LENGTH_LONG
+        ).show()
+        return
+    }
+
+    val script = """
+        window.__SCHOOL_FCM_TOKEN = ${JSONObject.quote(token)};
+        console.log("FCM token injected");
+    """.trimIndent()
+
+    target.evaluateJavascript(script) { result ->
+        Toast.makeText(
+            this,
+            "شناسه Firebase به صفحه ارسال شد.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+}
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView(view: WebView, isMain: Boolean) {
